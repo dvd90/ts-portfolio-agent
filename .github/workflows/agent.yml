@@ -1,0 +1,30 @@
+name: Portfolio Advisor
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    # Run once daily at 21:30 UTC (near/after US market close in summer; adjust if needed)
+    - cron: '30 21 * * *'
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: npm run build
+      - run: npm run report
+      - name: Commit report
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add reports/*.md || true
+          git commit -m "chore(report): update $(date -u +%F)" || echo "No changes to commit"
+          git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
